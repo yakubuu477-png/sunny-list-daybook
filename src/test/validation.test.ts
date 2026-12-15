@@ -4,6 +4,7 @@ import {
   authErrorMessage,
   credentialsSchema,
   listNameSchema,
+  signInSchema,
   taskDescriptionSchema,
 } from "@/lib/validation";
 
@@ -39,9 +40,20 @@ describe("sign-in details", () => {
   });
 
   it("rejects a password under 8 characters", () => {
-    expect(credentialsSchema.safeParse({ email: "a@b.co", password: "short" }).success).toBe(
-      false,
-    );
+    expect(credentialsSchema.safeParse({ email: "a@b.co", password: "short" }).success).toBe(false);
+  });
+
+  it("asks for both fields when signing in with nothing filled", () => {
+    const result = signInSchema.safeParse({ email: "", password: "" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.message)).toEqual([
+      "Enter your email address.",
+      "Enter your password.",
+    ]);
+  });
+
+  it("lets an existing account sign in with a password shorter than the sign-up minimum", () => {
+    expect(signInSchema.safeParse({ email: "a@b.co", password: "abc123" }).success).toBe(true);
   });
 
   it("explains wrong credentials plainly", () => {

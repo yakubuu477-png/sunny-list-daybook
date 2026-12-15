@@ -29,6 +29,15 @@ export const credentialsSchema = z.object({
     .max(72, "Passwords can be at most 72 characters."),
 });
 
+/** Signing in only needs both fields filled; password rules apply when an account is created. */
+export const signInSchema = z.object({
+  email: credentialsSchema.shape.email,
+  password: z
+    .string()
+    .min(1, "Enter your password.")
+    .max(72, "Passwords can be at most 72 characters."),
+});
+
 /** First validation message of a failed parse, for showing next to a field. */
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Please check what you entered.";

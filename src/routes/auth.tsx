@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { authErrorMessage, credentialsSchema, PASSWORD_MIN } from "@/lib/validation";
+import { authErrorMessage, credentialsSchema, PASSWORD_MIN, signInSchema } from "@/lib/validation";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signup" } =>
@@ -58,7 +58,7 @@ function AuthPage() {
     setFormError(null);
     setConfirmationSentTo(null);
 
-    const parsed = credentialsSchema.safeParse({ email, password });
+    const parsed = (isSignUp ? credentialsSchema : signInSchema).safeParse({ email, password });
     if (!parsed.success) {
       const next: { email?: string; password?: string } = {};
       for (const issue of parsed.error.issues) {
@@ -134,7 +134,9 @@ function AuthPage() {
 
           {formError ? (
             <Alert variant="destructive" className="mt-5">
-              <AlertTitle>{isSignUp ? "Couldn't create your account" : "Couldn't sign in"}</AlertTitle>
+              <AlertTitle>
+                {isSignUp ? "Couldn't create your account" : "Couldn't sign in"}
+              </AlertTitle>
               <AlertDescription>{formError}</AlertDescription>
             </Alert>
           ) : null}
@@ -194,7 +196,10 @@ function AuthPage() {
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {isSignUp ? "Already have an account? " : "New to Listwise? "}
             {isSignUp ? (
-              <Link to="/auth" className="font-medium text-primary underline-offset-4 hover:underline">
+              <Link
+                to="/auth"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
                 Sign in
               </Link>
             ) : (
