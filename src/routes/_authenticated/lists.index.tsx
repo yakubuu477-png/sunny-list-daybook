@@ -24,7 +24,8 @@ export const Route = createFileRoute("/_authenticated/lists/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(listsQuery),
+  // Always fetch: task changes on a list page alter the counts shown here.
+  loader: ({ context }) => context.queryClient.fetchQuery(listsQuery),
   pendingComponent: () => <PageLoading label="Loading your lists" />,
   errorComponent: PageError,
   notFoundComponent: ListNotFound,
