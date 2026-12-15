@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Lists and tasks are read and written from the browser with the Lovable Cloud client in `src/lib/todos.ts`; row-level security is the access control, so never filter by user in app code as a substitute. Why: one enforcement point that direct API calls cannot bypass.
+- Tasks carry no owner column; ownership comes from their list (`tasks.list_id -> lists.user_id`). Why: a task can never disagree with its list about who owns it.
+- Per-list task counts come from the `list_summaries` view (security invoker), not from counting fetched rows. Why: counts stay right past the row cap.
+- Input rules live in `src/lib/validation.ts` and mirror the database CHECK constraints; change both together.
+- Signed-in pages live under `src/routes/_authenticated/`; the signed-in home is `/lists`.
