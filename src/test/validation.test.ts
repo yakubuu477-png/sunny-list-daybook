@@ -46,10 +46,11 @@ describe("sign-in details", () => {
   it("asks for both fields when signing in with nothing filled", () => {
     const result = signInSchema.safeParse({ email: "", password: "" });
     expect(result.success).toBe(false);
-    expect(result.error?.issues.map((i) => i.message)).toEqual([
-      "Enter your email address.",
-      "Enter your password.",
-    ]);
+    // The form shows the first message for each field.
+    const first = (field: string) =>
+      result.error?.issues.find((issue) => issue.path[0] === field)?.message;
+    expect(first("email")).toBe("Enter your email address.");
+    expect(first("password")).toBe("Enter your password.");
   });
 
   it("lets an existing account sign in with a password shorter than the sign-up minimum", () => {
