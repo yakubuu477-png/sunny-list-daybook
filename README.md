@@ -1,138 +1,118 @@
-# Sunny List Daybook
+# Listwise
 
-Build a complete, production-ready To-Do List web application for the ATF AI Challenge Cohort 2 Warmup Exercise.
-
-
-
-TECH STACK:
-
-
-
-- React and TypeScript.
-
-- Tailwind CSS.
-
-- Supabase for authentication and PostgreSQL database.
-
-- Supabase Row Level Security (RLS) for strict user data isolation.
-
-
-
-CORE REQUIREMENTS:
-
-
-
-1. AUTHENTICATION
-
-
-
-- User registration with email and password.
-
-- User login and logout.
-
-- Persistent authentication sessions.
-
-- Protected application routes.
-
-- Redirect signed-out users to login.
-
-- Clear validation and error messages.
-
-
-
-2. LIST MANAGEMENT
-
-
-
-- Create a list with a name.
-
-- Rename an existing list.
-
-- Delete a list with a confirmation dialog.
-
-- Display all lists belonging to the authenticated user only.
-
-
-
-3. TASK MANAGEMENT
-
-
-
-- Add tasks to a list.
-
-- Edit task descriptions.
-
-- Mark tasks as completed or incomplete.
-
-- Display completed tasks differently using strikethrough.
-
-- Delete tasks.
-
-- Show the number of incomplete tasks in each list.
-
-
-
-4. DATABASE AND SECURITY
-
-
-
-- Store all lists and tasks in Supabase PostgreSQL.
-
-- Associate every list with its authenticated user ID.
-
-- Ensure tasks can only be accessed by their list owner.
-
-- Implement and enable RLS policies for every relevant table.
-
-- Prevent users from viewing or modifying other users' data, including through direct API requests.
-
-- Never expose service-role keys or passwords.
-
-
-
-5. DESIGN
-
-
-
-- Clean, modern, professional interface.
-
-- Fully responsive on mobile and desktop.
-
-- Simple navigation and intuitive user experience.
-
-- Include loading, empty, success and error states.
-
-- Use accessible buttons and form labels.
-
-
-
-IMPORTANT:
-
-First inspect the connected Supabase integration. Set up the database schema, authentication and RLS policies correctly. Do not use localStorage as the primary database.
-
-
-
-Do not claim that authentication or database functionality works until it has been implemented and tested.
-
-
-
-Prioritize all required features in the ATF Warmup PDF. Do not spend time on optional features yet.
-
-This project was built with [Lovable](https://lovable.dev).
+A to-do list web application built for the ATF AI Challenge Cohort 2 Warmup Exercise. Each person signs in to their own account, keeps their own lists, and ticks tasks off inside them.
 
 **Live app**: https://sunny-list-daybook.lovable.app
 
-## Build with Lovable
+## Tech stack
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/0210ee1b-056f-4d78-9b57-67cebfda932a).
+- **Frontend**: React 19 and TypeScript, on TanStack Start (file-based routing) with TanStack Query for data loading.
+- **Styling**: Tailwind CSS v4 with shadcn/ui components.
+- **Backend**: Lovable Cloud. It provides the managed PostgreSQL database and the authentication service for this app. The app is **not** connected to an external Supabase project.
+- **Data access**: the browser talks to Lovable Cloud through the `@supabase/supabase-js` client library (Lovable Cloud exposes a Supabase-compatible API). There is no custom server API, no database functions and no admin client in the app.
+- **Security**: PostgreSQL Row Level Security (RLS) is the only access control for lists and tasks.
+- **Validation**: zod, mirrored by database CHECK constraints.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Features
+
+### 1. Authentication
+
+- Registration with email and password (password of at least 8 characters).
+- Login and logout.
+- Persistent sessions: a signed-in user stays signed in after refreshing or opening a new tab.
+- Protected routes: every page under `/lists` requires an account.
+- Signed-out visitors who open `/lists` or a list URL are redirected to the login page (`/auth`).
+- Validation and error messages for empty fields, malformed email addresses, short passwords on registration and wrong credentials.
+
+### 2. List management
+
+- Create a list with a name (1–100 characters).
+- Rename an existing list.
+- Delete a list, after a confirmation dialog. Deleting a list also deletes its tasks.
+- Only the lists belonging to the signed-in user are shown.
+
+### 3. Task management
+
+- Add tasks to a list (1–500 characters).
+- Edit a task's description.
+- Mark a task as completed or incomplete.
+- Completed tasks are shown with a strikethrough.
+- Delete a task. Tasks are deleted on a single click, without a confirmation dialog.
+- Each list shows its number of incomplete tasks.
+
+### 4. Design
+
+- Responsive layout for mobile and desktop.
+- Loading, empty, success and error states.
+- Labelled form fields and accessible buttons and dialogs.
+
+## Persistent storage
+
+All lists and tasks are stored in the Lovable Cloud PostgreSQL database. The browser's local storage holds only the sign-in session, never list or task data.
+
+| Object | Kind | Contents |
+| --- | --- | --- |
+| `public.lists` | table | `id`, `user_id` (defaults to the signed-in user), `name`, `created_at` |
+| `public.tasks` | table | `id`, `list_id` (references `lists`, cascades on delete), `description`, `completed`, `created_at` |
+| `public.list_summaries` | view | per list: `id`, `name`, `created_at`, `incomplete_count`, `total_count` |
+
+Tasks have no owner column of their own. A task belongs to whoever owns its list, so a task can never disagree with its list about ownership.
+
+## Security (RLS)
+
+- RLS is enabled on `public.lists` and `public.tasks`.
+- Each table has four policies (SELECT, INSERT, UPDATE, DELETE), granted to signed-in users only. Signed-out visitors have no policy and can reach no rows.
+  - **Lists**: the row's `user_id` must equal the signed-in user's ID.
+  - **Tasks**: the row's `list_id` must be a list owned by the signed-in user.
+- UPDATE policies apply the same rule to the row before and after the change, so a list cannot be reassigned to another user and a task cannot be moved into another user's list.
+- The `list_summaries` view runs with `security_invoker = on`, so it follows the same policies and does not expose `user_id`.
+- The `TRUNCATE` privilege has been revoked from the signed-out and signed-in API roles on both tables.
+- The app ships only the publishable key. No service-role key or database password is in the code or the repository.
+
+Because the rules live in the database, they also apply to requests sent directly to the API, not only to requests made through the app's screens.
+
+## What has been tested
+
+Checked in a browser against the running app:
+
+- Signed-out redirect to the login page from `/lists` and from a list URL.
+- Logout, and session persistence across a refresh and a new tab.
+- Validation messages for empty and malformed fields, and the message for wrong credentials.
+- Creating, renaming and deleting a list, including cancelling the delete confirmation.
+- Adding, editing, completing and deleting a task, the strikethrough, and the incomplete-task count.
+- Data remaining after a page refresh.
+- A 390px-wide mobile layout without horizontal scrolling.
+
+Checked with direct API requests:
+
+- A second account could not read, change, add to or delete another account's lists and tasks.
+- Create, read, update and delete still work for the owner after the `TRUNCATE` revoke.
+
+Also in place: a read-only review of the live policies, Lovable's database linter and security scans (no findings), and unit tests for the input rules (`npm test`).
+
+### Not yet tested
+
+- The registration email-confirmation step with a real inbox.
+- Logging in again with an email and password as an automated check. Session checks used a session restored by test tooling, and this step should be confirmed by hand.
+
+## Not included
+
+Optional features were deliberately left out: password reset, social sign-in, user profiles, due dates, task reordering, sharing lists and live updates between devices.
+
+## Project structure
+
+- `src/routes/` – pages: `/` (landing), `/auth` (login and registration), `/lists` and `/lists/$listId` (under `_authenticated/`).
+- `src/lib/todos.ts` – all list and task reads and writes.
+- `src/lib/validation.ts` – input rules.
+- `src/components/` – dialogs, page states and UI components.
+- `drizzle/migrations/` – database migrations, managed by Lovable.
+- `src/test/` – unit tests.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+This project was built with [Lovable](https://lovable.dev) and can be continued in the [Lovable editor](https://lovable.dev/projects/0210ee1b-056f-4d78-9b57-67cebfda932a). Changes made in Lovable are committed to this repository, and commits pushed to `main` sync back into Lovable.
+
+To run it locally you need Node.js and npm:
 
 ```sh
 git clone <this-repository-url>
@@ -140,3 +120,5 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+The database schema, policies and sign-in settings are managed through Lovable Cloud; change them in the Lovable editor rather than by hand.
