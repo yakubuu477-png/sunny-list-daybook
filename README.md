@@ -19,7 +19,7 @@ A to-do list web application built for the ATF AI Challenge Cohort 2 Warmup Exer
 
 - Registration with email and password (password of at least 8 characters).
 - Login and logout.
-- Persistent sessions: a signed-in user stays signed in after refreshing or opening a new tab.
+- Persistent sessions: a signed-in user stays signed in after refreshing the page.
 - Protected routes: every page under `/lists` requires an account.
 - Signed-out visitors who open `/lists` or a list URL are redirected to the login page (`/auth`).
 - Validation and error messages for empty fields, malformed email addresses, short passwords on registration and wrong credentials.
@@ -73,27 +73,37 @@ Because the rules live in the database, they also apply to requests sent directl
 
 ## What has been tested
 
-Checked in a browser against the running app:
+### Checked by hand in the live app, by the project owner
+
+- **Session persistence**: after a real login with email and password, the user was still signed in after refreshing the page.
+- **Cross-account isolation in the app's screens**: User B, signed in to their own account, opened the URL of a list belonging to User A and was shown "List not found".
+
+### Checked in an automated browser against the running app
 
 - Signed-out redirect to the login page from `/lists` and from a list URL.
-- Logout, and session persistence across a refresh and a new tab.
+- Logout.
 - Validation messages for empty and malformed fields, and the message for wrong credentials.
 - Creating, renaming and deleting a list, including cancelling the delete confirmation.
 - Adding, editing, completing and deleting a task, the strikethrough, and the incomplete-task count.
 - Data remaining after a page refresh.
 - A 390px-wide mobile layout without horizontal scrolling.
 
-Checked with direct API requests:
+### Checked with direct API requests
 
-- A second account could not read, change, add to or delete another account's lists and tasks.
-- Create, read, update and delete still work for the owner after the `TRUNCATE` revoke.
+- After the `TRUNCATE` revoke, a signed-in account could still create, read, update and delete its own lists and tasks.
 
-Also in place: a read-only review of the live policies, Lovable's database linter and security scans (no findings), and unit tests for the input rules (`npm test`).
+### Reviewed, not attack-tested
+
+- The live RLS policies on `lists` and `tasks` and the definition of the `list_summaries` view were read from the database. This shows what the rules are; it is not a test of requests being blocked.
+- Lovable's database linter and security scans reported no findings.
+- Unit tests cover the input rules (`npm test`).
 
 ### Not yet tested
 
+- **Cross-account attacks through direct API requests.** No per-operation results are on record showing that another user's UPDATE, INSERT and DELETE requests were each attempted and blocked, so none is claimed here. One such run was made during the initial build, but its saved output is incomplete. What is on record from that run is that the other owner's list and task were unchanged afterwards and no extra task had been added to the list.
 - The registration email-confirmation step with a real inbox.
-- Logging in again with an email and password as an automated check. Session checks used a session restored by test tooling, and this step should be confirmed by hand.
+- Logging in again with an email and password as an automated check. The automated session checks used a session restored by test tooling; the password login itself was confirmed by hand only.
+- Session persistence in a new browser tab.
 
 ## Not included
 
